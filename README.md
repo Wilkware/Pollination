@@ -3,7 +3,7 @@
 [![Home](https://img.shields.io/badge/Home-wilkware.de-0b1830.svg?style=flat-square)](https://wilkware.de/module/pollenflug/)
 [![Version](https://img.shields.io/badge/Symcon-PHP--Modul-red.svg?style=flat-square)](https://www.symcon.de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/)
 [![Product](https://img.shields.io/badge/Symcon%20Version-8.1-blue.svg?style=flat-square)](https://www.symcon.de/produkt/)
-[![Version](https://img.shields.io/badge/Modul%20Version-4.0.20260309-orange.svg?style=flat-square)](https://github.com/Wilkware/Pollination)
+[![Version](https://img.shields.io/badge/Modul%20Version-4.1.20261205-orange.svg?style=flat-square)](https://github.com/Wilkware/Pollination)
 [![License](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-green.svg?style=flat-square)](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 [![Actions](https://img.shields.io/github/actions/workflow/status/wilkware/Pollination/ci.yml?branch=main&label=CI&style=flat-square)](https://github.com/Wilkware/Pollination/actions)
 
@@ -12,7 +12,7 @@ erzeugt über alle Meldungen einen kurzen Tageshinweis für die entsprechenden G
 
 ![Module-Visu](imgs/pollination.png) 
 
-## Inhaltverzeichnis
+## Inhaltsverzeichnis
 
 1. [Funktionsumfang](#user-content-1-funktionsumfang)
 2. [Voraussetzungen](#user-content-2-voraussetzungen)
@@ -28,13 +28,14 @@ erzeugt über alle Meldungen einen kurzen Tageshinweis für die entsprechenden G
 
 Dieses Modul ruft den Pollenflug-Gefahrenindex von DWD ab und stellt ihn textuell bzw. graphisch dar.
 
-* Auswahl des gewüschten Bundeslandes
+* Auswahl des gewünschten Bundeslandes
 * Auswahl der gewünschten Region
 * Auswahl der darzustellenden Tage (max. 3 Tage)
 * Auswahl der darzustellenden Gefahren/Pollenarten
-* Meldungen an Visualisierung und/oder Meldungsdashboard ab einen bestimmten Gefahrenlevel
-* Möglichleit der Medieneinbindung von Pollenflugkalender(n) (www.pollenstiftung.de)
-* Tägliche Aktualisierung der Daten (siehe Einrichtung)
+* Meldungen an Visualisierung und/oder Meldungsdashboard ab einem bestimmten Gefahrenlevel
+* Möglichkeit der Medieneinbindung von Pollenflugkalender(n) (www.pollenstiftung.de)
+* Tägliche Aktualisierung der Daten um 11:15 Uhr (der DWD aktualisiert gegen 11 Uhr), bei einem Fehler erneuter Versuch nach einer Stunde
+* Schlägt der Abruf fehl, bleiben die zuletzt bekannten Daten erhalten und die Instanz zeigt einen Fehlerstatus
 
 Der Pollen-Gefahrenindex kann auch über die Methode [POLLEN_IndexInfo](#user-content-8-befehlsreferenz) als JSON abgerufen werden.
 
@@ -78,17 +79,22 @@ Esche                       | Wenn Aktiv, wird dazugehöriger Gefahrindex in der
 Gräser                      | Wenn Aktiv, wird dazugehöriger Gefahrindex in der Visualisierung angezeigt
 Hasel                       | Wenn Aktiv, wird dazugehöriger Gefahrindex in der Visualisierung angezeigt
 Roggen                      | Wenn Aktiv, wird dazugehöriger Gefahrindex in der Visualisierung angezeigt
+Zeitpunkt der letzten Aktualisierung unter der Grafik anzeigen | Wenn Aktiv, zeigt die Kachel unten rechts den Zeitpunkt der letzten DWD-Aktualisierung (nur wenn genug Platz ist)
 
 > 📢 Meldungsverwaltung ...
 
 Name                               | Beschreibung
 ---------------------------------- | ---------------------------------
 Meldung an Anzeige senden          | Auswahl ob Eintrag in die Meldungsverwaltung erfolgen soll oder nicht (Ja/Nein)
-Ab Stufe                           | Auswahl ab welcher Stufe (1-4) die Nachricht erfolgen soll
+Ab Stufe                           | Auswahl ab welcher Stufe (Keine Pollen bis Sehr hoch) die Meldung erfolgen soll
 Nachricht an Visualisierung senden | Auswahl ob Push-Nachricht gesendet werden soll oder nicht (Ja/Nein)
-Ab Stufe                           | Auswahl ab welcher Stufe (1-4) die Meldung erfolgen soll
-Visualisierungs-Instanz            | ID der Visualisierung, an welches die Push-Nachrichten für Geburts-, Hochzeits- und Todestage gesendet werden soll (WebFront oder TileVisu Instanz)
+Ab Stufe                           | Auswahl ab welcher Stufe (Keine Pollen bis Sehr hoch) die Nachricht erfolgen soll
+Ton der Benachrichtigung           | Ton der Push-Nachricht (WebFront und Kachel-Visu, Standard: space)
+Visualisierungs-Instanz            | ID der Visualisierung, an welche die Push-Nachrichten zum Pollenflug gesendet werden sollen (WebFront oder TileVisu Instanz)
 Meldungsskript                     | Skript ID des Meldungsverwaltungsskripts, weiterführende Infos im Forum: [Meldungsanzeige im Webfront](https://community.symcon.de/t/meldungsanzeige-im-webfront/23473)
+Meldungsschlüssel (optional)       | Leer = jede Meldung wird neu hinzugefügt (wie bisher). Mit Schlüssel wird die bestehende Meldung aktualisiert und wieder entfernt, sobald die Belastung unter die eingestellte Stufe fällt (Meldungsskript ab v8, ältere Skripte ignorieren den Schlüssel).
+
+Meldungen und Nachrichten werden nur bei der täglichen Aktualisierung bzw. über die Schaltfläche _Aktualisieren_ versendet, nicht beim Speichern der Konfiguration oder beim Wechsel von Bundesland/Region.
 
 
 > ⚙️ Erweiterte Einstellungen ...
@@ -99,23 +105,25 @@ Variable für Tageshinweis anlegen?          | Schalter, ob der tägliche Tagesh
 
 Aktionsbereich:
 
+> 🌼 Gefahrenindex ...
+
 Aktion         | Beschreibung
 -------------- | ------------------------------------------------------------
-AKTUALISIEREN  | Ermittelt für das aktuelle Datum den Gefahrenindex (Update)
+AKTUALISIEREN  | Ermittelt für das aktuelle Datum den Gefahrenindex und versendet die Meldungen (Update)
 
 ### 5. Statusvariablen
 
 Die Statusvariablen werden automatisch angelegt. Das Löschen einzelner kann zu Fehlfunktionen führen.  
 Die Variable 'Tageshinweis' wird nur angelegt, wenn dies in den erweiterten Einstellungen aktiviert ist.
 
-Name                   | Typ     | Beschreibung
----------------------- | ------- | ------------------------------
-Letzte Aktualisierung  | Integer | von DWD gelieferter Zeitstempel der letzten Aktualisierung
-Nächste Aktualisierung | Integer | von DWD gelieferter Zeitstempel für die nächste Aktualisierung
-Bundesland             | Integer | Bundesland für welchen man die den Gefahrenindex haben möchte
-Region                 | Integer | Teilregion innerhalb des Bundeslandes
-Tage                   | Integer | Anzahl der vorhergesagten Tage
-Tageshinweis           | String  | Textuelle Zusammenfassung der Vorhersage
+Ident      | Name                   | Typ     | Beschreibung
+---------- | ---------------------- | ------- | ------------------------------
+LastUpdate | Letzte Aktualisierung  | Integer | vom DWD gelieferter Zeitstempel der letzten Aktualisierung
+NextUpdate | Nächste Aktualisierung | Integer | vom DWD gelieferter Zeitstempel für die nächste Aktualisierung
+State      | Bundesland             | Integer | Bundesland, für welches man den Gefahrenindex haben möchte
+Region     | Region                 | Integer | Teilregion innerhalb des Bundeslandes
+Days       | Tage                   | Integer | Anzahl der vorhergesagten Tage
+Hint       | Tageshinweis           | String  | Textuelle Zusammenfassung der Vorhersage für heute
 
 _Hinweis:_ Zusätzlich werden für die aktivierten Pollenflugkalender (Gesamtdeutsch, Nord, West, Ost, Süd) entsprechende Bilder (Medien) angelegt.
 
@@ -135,6 +143,10 @@ Tageshinweis           | Wertanzeige   | Text
 ### 7. Visualisierung
 
 Man kann die gesamte Instanz direkt in die Visualisierung verlinken.
+Die Kachel zeigt je Pollenart und Tag die Belastungsstufe (0–6). Über die Schaltflächen oben links lässt sich zwischen
+Pollenarten als Zeilen (vertikal) und Tagen als Zeilen (horizontal) umschalten; die Wahl wird pro Gerät und Instanz gespeichert.
+In kleinen Kacheln entfallen Monatsname und Stufentext. Die optionale Fußzeile mit dem Zeitpunkt der letzten DWD-Aktualisierung
+wird nur angezeigt, wenn sie ohne Scrollen in die Kachel passt.
 
 ### 8. Befehlsreferenz
 
@@ -155,22 +167,51 @@ Holt den aktuellen Gefahrenindex ab und gibt diese als JSON zurück.
 
 __Beispiel__: `POLLEN_IndexInfo(12345);`
 
-> {  
-> "index": { "Roggen": [1,1,0], "Graeser": [1,1,0], "Beifuss": [1,1,0], "Ambrosia": [1,1,0], "Hasel": [6,7,0], "Esche": [1,1,0], "Erle": [7,7,0],"Birke": [1,1,0]},  
-> "legend": {  
-> 6: "hoch",  
-> 5": "mittel bis hoch",  
-> 4: "mittel",  
-> 3: "gering bis mittel",  
-> 2: "gering",  
-> 1: "keine bis gering",  
-> 0: "keine",  
-> },  
-> "next": 1614506400,  
-> "last": 1614420000  
-> }  
+```json
+{
+    "last": 1614420000,
+    "next": 1614506400,
+    "legend": {
+        "0": "keine",
+        "1": "keine bis gering",
+        "2": "gering",
+        "3": "gering bis mittel",
+        "4": "mittel",
+        "5": "mittel bis hoch",
+        "6": "hoch"
+    },
+    "index": {
+        "Ambrosia": [1, 1, 0],
+        "Beifuss": [1, 1, 0],
+        "Birke": [1, 1, 0],
+        "Erle": [6, 6, 0],
+        "Esche": [1, 1, 0],
+        "Graeser": [1, 1, 0],
+        "Hasel": [6, 5, 0],
+        "Roggen": [1, 1, 0]
+    }
+}
+```
+
+Die Werte im Index stehen für heute, morgen und übermorgen (Stufe 0–6). Bei einem Fehler beim Abruf wird `[]` zurückgegeben.
 
 ### 9. Versionshistorie
+
+v4.1.20261205
+
+* _NEU_: Ton der Push-Nachricht einstellbar
+* _NEU_: Optionaler Meldungsschlüssel (Meldung wird aktualisiert und bei Unterschreiten der Stufe entfernt)
+* _NEU_: Fehlerstatus bei fehlgeschlagenem Abruf, die zuletzt bekannten Daten bleiben erhalten, erneuter Versuch nach einer Stunde
+* _NEU_: Daten werden direkt nach dem Speichern bzw. Systemstart geladen (ohne Meldungen)
+* _NEU_: Kachel überarbeitet (Theme-Farben, Bedienelemente wie Symcon, Größenstufen, Hinweis ohne Daten, optionale Fußzeile mit Aktualisierungszeit)
+* _FIX_: Tägliche Aktualisierung lief erst am Folgetag, wenn vor 11:15 Uhr gespeichert wurde
+* _FIX_: Pollenflugkalender werden nur noch einmalig geladen statt bei jedem Speichern und Systemstart
+* _FIX_: Kein Absturz mehr, wenn DWD oder Pollenstiftung nicht erreichbar sind
+* _FIX_: Meldungen werden nicht mehr beim Wechsel von Bundesland/Region versendet
+* _FIX_: Werte aus der Visualisierung werden geprüft
+* _FIX_: Ausrichtung der Kachel wird pro Instanz gespeichert
+* _FIX_: Tageshinweis und Legende übersetzt (Pollennamen jetzt z.B. „Gräser“ statt „Graeser“)
+* _FIX_: Formular, Übersetzungen und Dokumentation vereinheitlicht
 
 v4.0.20260309
 

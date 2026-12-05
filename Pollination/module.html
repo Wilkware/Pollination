@@ -1,275 +1,185 @@
 <!doctype html>
-<html lang="de">
+<html>
 
 <head>
     <meta charset="UTF-8">
     <title>Pollination</title>
     <style>
         :root {
-            /* Pollen level colors */
+            /* Fixed colors of the pollen levels (fixed meaning) */
             --pollen-1: #dbfac8;
             --pollen-2: #fee492;
             --pollen-3: #fec54d;
             --pollen-4: #fe9a24;
             --pollen-5: #f0381a;
             --pollen-6: #be0021;
+            /* Controls on the tile background */
+            --control-dim: color-mix(in srgb, var(--accent-color) 12%, transparent);
+            --control-hover: color-mix(in srgb, var(--accent-color) 22%, transparent);
+            --control-text: var(--accent-color);
+            --control-active: var(--accent-color);
+            --control-active-text: var(--on-accent-color, #ffffff);
+            --control-radius: 5px;
+            /* Layout */
+            --label-col: 120px;
+            --cell-min: 80px;
+            --indicator: 64px;
+            --margin-top: 0px;
+            --margin-side: 0px;
+            --margin-bottom: 0px;
         }
 
-        /* app-like scrollbar only for google chrome (pc) */
-        @supports (-webkit-appearance:none) and (not (overflow:-webkit-marquee)) and (not (-ms-ime-align:auto)) and (not (-moz-appearance:none)) {
-            ::-webkit-scrollbar {
-                height: 4px;
-                width: 4px;
-            }
-
-            ::-webkit-scrollbar-track {
-                border-radius: 5px;
-                background: transparent;
-                border: solid 3px transparent;
-            }
-
-            /* Handle */
-            ::-webkit-scrollbar-thumb {
-                border-radius: 5px;
-                background: transparent;
-            }
-
-            ::-webkit-scrollbar-thumb:hover {
-                background: gray;
-            }
-
-            /* Corner */
-            ::-webkit-scrollbar-corner {
-                background: transparent;
-            }
+        * {
+            box-sizing: border-box;
         }
 
         html,
         body {
-            box-sizing: border-box;
+            margin: 0;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        /* app-like scrollbar */
+        ::-webkit-scrollbar {
+            height: 4px;
+            width: 4px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            border-radius: 5px;
+            background: color-mix(in srgb, var(--content-color) 25%, transparent);
+        }
+
+        .pollen {
+            position: absolute;
+            inset: 0;
+            padding: var(--margin-top) var(--margin-side) var(--margin-bottom);
             overflow: auto;
         }
 
-        .controls {
-            display: flex;
+        .empty-hint {
+            display: none;
+            height: 100%;
             align-items: center;
-            flex-wrap: wrap;
+            justify-content: center;
+            text-align: center;
+            font-size: 12px;
+            color: color-mix(in srgb, var(--content-color) 50%, transparent);
         }
 
-        .control-group {
+        .pollen.nodata .empty-hint {
             display: flex;
-            gap: 8px;
         }
 
+        .pollen.nodata .forecast-grid,
+        .pollen.nodata .foot {
+            display: none;
+        }
+
+        /* Footer with the time of the DWD update, hidden if it does not fit */
+        .foot {
+            padding: 0 4px;
+            font-size: 11px;
+            text-align: right;
+            white-space: nowrap;
+            color: color-mix(in srgb, var(--content-color) 50%, transparent);
+        }
+
+        .pollen.nofoot .foot {
+            display: none;
+        }
+
+        /* Segmented button group (vertical / horizontal) */
         .orientation-toggle {
             display: flex;
-            background: color-mix(in srgb, var(--accent-color), transparent 90%);
-            border-radius: 5px;
         }
 
         .orientation-toggle button {
-            padding: 6px 14px;
-            border: none;
-            background: transparent;
-            border-radius: 5px;
-            cursor: pointer;
-            font-weight: 600;
-            color: var(--accent-color);
-            transition: all 0.2s ease;
             display: flex;
             align-items: center;
+            justify-content: center;
+            padding: 6px 12px;
+            border: none;
+            border-radius: 0;
+            background: var(--control-dim);
+            color: var(--control-text);
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .orientation-toggle button:first-child {
+            border-radius: var(--control-radius) 0 0 var(--control-radius);
+        }
+
+        .orientation-toggle button:last-child {
+            border-radius: 0 var(--control-radius) var(--control-radius) 0;
+        }
+
+        .orientation-toggle button:hover {
+            background: var(--control-hover);
         }
 
         .orientation-toggle button.active {
-            background: var(--accent-color);
-            color: var(--content-color);
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            background: var(--control-active);
+            color: var(--control-active-text);
         }
 
-        /* Vertical Layout: Zeile = Pollenart, Spalten = Tage */
-        .forecast-grid.vertical {
+        .orientation-toggle svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        /* Grid: first column labels, the other columns days (vertical) or pollen types (horizontal) */
+        .forecast-grid {
             display: flex;
             flex-direction: column;
-            gap: 0;
         }
 
-        .forecast-grid.vertical .day-header {
+        .grid-row {
             display: grid;
-            grid-template-columns: 120px repeat(auto-fit, minmax(80px, 1fr));
-            gap: 0;
+            grid-template-columns: var(--label-col) repeat(auto-fit, minmax(var(--cell-min), 1fr));
         }
 
-        .forecast-grid.vertical .day-label {
+        .head {
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
+            gap: 2px;
+            margin: 3px;
+            padding: 4px;
+            border-radius: var(--control-radius);
+            background: color-mix(in srgb, var(--accent-color) 10%, transparent);
+            color: var(--accent-color);
             font-size: 12px;
             font-weight: 600;
             text-align: center;
-            color: var(--accent-color);
             text-transform: uppercase;
-            gap: 4px;
-            background: color-mix(in srgb, var(--accent-color) 10%, transparent);
-            padding: 4px;
-            border-radius: 5px;
-            transition: all 0.3s ease;
-            margin: 4px;
+            overflow: hidden;
         }
 
-        .forecast-grid.vertical .day-label.empty {
-            background: none !important;
+        .head.corner {
+            padding: 0;
+            background: none;
         }
 
-        .forecast-grid.vertical .day-number {
+        .pollen.sm .orientation-toggle button {
+            padding: 4px 5px;
+        }
+
+        .day-number {
             color: var(--content-color);
             font-size: 18px;
+            line-height: 1.1;
         }
 
-        .forecast-grid.vertical .pollen-row {
-            display: grid;
-            grid-template-columns: 120px repeat(auto-fit, minmax(80px, 1fr));
-            gap: 0;
-            transition: all 0.3s ease;
-        }
-
-        .forecast-grid.vertical .pollen-label {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            font-size: 12px;
-            font-weight: 600;
-            text-align: center;
-            color: var(--accent-color);
-            text-transform: uppercase;
-            gap: 4px;
-            background: color-mix(in srgb, var(--accent-color) 10%, transparent);
-            padding: 4px;
-            border-radius: 8px;
-            transition: all 0.3s ease;
-            margin: 4px;
-        }
-
-        .forecast-grid.vertical .pollen-cell {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 4px;
-            transition: all 0.3s ease;
-            background: color-mix(in srgb, var(--content-color) 3%, transparent);
-            padding: 4px;
-            border-radius: 5px;
-            transition: all 0.3s ease;
-            margin: 4px;
-        }
-
-        .forecast-grid.vertical .pollen-cell:hover {
-            background: color-mix(in srgb, var(--accent-color) 20%, transparent);
-            transform: scale(1.05);
-            box-shadow: 0 3px 6px rgba(102, 126, 234, 0.15);
-        }
-
-        /* Horizontal Layout: Zeile = Tag, Spalten = Pollenarten */
-        .forecast-grid.horizontal {
-            display: flex;
-            flex-direction: column;
-            gap: 0;
-        }
-
-        .pollen-label-header.empty {
-            background: none !important;
-        }
-
-        .forecast-grid.horizontal .pollen-header {
-            display: grid;
-            grid-template-columns: 120px repeat(auto-fit, minmax(80px, 1fr));
-            gap: 0;
-        }
-
-        .forecast-grid.horizontal .pollen-label-header {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            font-size: 12px;
-            font-weight: 600;
-            text-align: center;
-            color: var(--accent-color);
-            text-transform: uppercase;
-            gap: 4px;
-            background: color-mix(in srgb, var(--accent-color) 10%, transparent);
-            padding: 4px;
-            border-radius: 5px;
-            transition: all 0.3s ease;
-            margin: 4px;
-        }
-
-        .forecast-grid.horizontal .pollen-label-header .pollen-icon {
-            width: 42px;
-            height: 42px;
-        }
-
-        .forecast-grid.horizontal .day-row {
-            display: grid;
-            grid-template-columns: 120px repeat(auto-fit, minmax(80px, 1fr));
-            gap: 0;
-            transition: all 0.3s ease;
-            animation: slideIn 0.4s ease-out backwards;
-        }
-
-        @keyframes slideIn {
-            from {
-                opacity: 0;
-                transform: translateX(-20px);
-            }
-
-            to {
-                opacity: 1;
-                transform: translateX(0);
-            }
-        }
-
-        .forecast-grid.horizontal .day-label {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            font-size: 12px;
-            font-weight: 600;
-            gap: 4px;
-            color: var(--accent-color);
-            background: color-mix(in srgb, var(--accent-color) 10%, transparent);
-            text-transform: uppercase;
-            padding: 4%;
-            border-radius: 5px;
-            transition: all 0.3s ease;
-            margin: 4px;
-        }
-
-        .forecast-grid.horizontal .day-number {
-            color: var(--content-color);
+        .horizontal .day-number {
             font-size: 24px;
-        }
-
-        .forecast-grid.horizontal .pollen-cell {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 4px;
-            background: color-mix(in srgb, var(--content-color) 3%, transparent);
-            padding: 4px;
-            border-radius: 5px;
-            transition: all 0.3s ease;
-            margin: 4px;
-        }
-
-        .forecast-grid.horizontal .pollen-cell:hover {
-            background: color-mix(in srgb, var(--accent-color) 20%, transparent);
-            transform: scale(1.05);
-            box-shadow: 0 3px 6px rgba(255, 88, 8, 0.15);
         }
 
         .pollen-icon {
@@ -277,41 +187,81 @@
             height: 42px;
         }
 
+        .pollen-icon svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        .pollen-cell {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            margin: 3px;
+            padding: 4px;
+            border-radius: 8px;
+            background: color-mix(in srgb, var(--content-color) 3%, transparent);
+        }
+
+        .pollen-cell:hover {
+            background: color-mix(in srgb, var(--accent-color) 10%, transparent);
+        }
+
         .pollen-indicator {
-            width: 64px;
-            height: 64px;
+            width: var(--indicator);
+            height: var(--indicator);
         }
 
         .pollen-level {
             font-size: 10px;
-            text-transform: capitalize;
+            line-height: 1.2;
+            color: color-mix(in srgb, var(--content-color) 50%, transparent);
+        }
+
+        /* Size classes, set by ResizeObserver */
+        .pollen.sm {
+            --label-col: 72px;
+            --cell-min: 52px;
+            --indicator: 44px;
+        }
+
+        .pollen.sm .pollen-icon {
+            width: 28px;
+            height: 28px;
+        }
+
+        .pollen.sm .head {
+            font-size: 10px;
+        }
+
+        .pollen.sm .day-number,
+        .pollen.sm.horizontal .day-number {
+            font-size: 14px;
+        }
+
+        .pollen.sm .pollen-level,
+        .pollen.sm .month {
+            display: none;
         }
     </style>
 </head>
 
 <body>
-    <div class="card">
-        <div class="forecast-grid vertical" id="forecastGrid">
-            <!-- Content will be generated by JavaScript -->
-        </div>
+    <div class="pollen nodata" id="pollen">
+        <div class="empty-hint">No pollen data available yet.</div>
+        <div class="forecast-grid" id="forecastGrid"></div>
+        <div class="foot" id="foot"></div>
     </div>
 
     <script>
-        // Bezugs Timestamps
+        // Data of the module
         let pollenUpdateTime = 0;
-        // Simulierte Daten (bis Live-Daten kommen)
-        let pollenIndexInfo = {
-            "Ambrosia": [0, 1],
-            "Beifuss": [2, 3],
-            "Birke": [4, 5],
-            "Erle": [6, 0],
-            "Esche": [1, 2],
-            "Graeser": [3, 4],
-            "Hasel": [5, 6],
-            "Roggen": [0, 1]
-        };
+        let pollenIndexInfo = {};
+        let instanceId = 0;
+        let showFooter = true;
 
-        // Mapping von Namen zu Icon-Keys
+        // Mapping of the DWD pollen keys to icon and name
         const pollenNameMapping = {
             'Ambrosia': { icon: 'ragweed', displayName: translate('Ragweed') },
             'Beifuss': { icon: 'mugwort', displayName: translate('Mugwort') },
@@ -322,9 +272,8 @@
             'Hasel': { icon: 'hazel', displayName: translate('Hazel') },
             'Roggen': { icon: 'rye', displayName: translate('Rye') }
         };
-        console.log('Pollen Index Info:', pollenNameMapping);
 
-        // SVG Icons für verschiedene Pollenarten
+        // SVG icons of the pollen types
         const pollenIcons = {
             birch: `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 512 512">
                 <path d="M286.287,479.963h-9.355c-2.713,0-4.914-2.201-4.914-4.914v-43.147H239.98v47.966c0,17.746,14.386,32.133,32.133,32.133 h14.174c8.847,0,16.019-7.172,16.019-16.019C302.306,487.135,295.134,479.963,286.287,479.963z" fill="var(--content-color)"/>
@@ -356,36 +305,78 @@
             </svg>`
         };
 
-        // Hier werden die Daten vom Modul verarbeitet.
-        function handleMessage(data) {
-            //console.log('Rohdaten empfangen:', data);
-            const decodedData = JSON.parse(data);
-            //console.log('Decodierte Daten:', decodedData);
-            for (const parameter in decodedData) {
-                console.log('Parameter:', parameter, 'Wert:', decodedData[parameter]);
-                switch (parameter) {
-                    case 'update':
-                        pollenUpdateTime = decodedData[parameter];
-                        break;
-                    case 'index':
-                        if (decodedData[parameter] === null) {
-                            console.warn('Pollenindex ist null, möglicherweise ungültige Daten oder Fehler bei der Datenbereitstellung.');
-                            return;
-                        }
-                        pollenIndexInfo = decodedData[parameter];
-                        renderForecast();
-                        break;
-                    default:
-                        console.log('Unbekannter Parameter:', parameter);
-                        break;
+        const root = document.getElementById('pollen');
+        const grid = document.getElementById('forecastGrid');
+        const foot = document.getElementById('foot');
+
+        // Orientation chosen by the viewer: 'vertical' (rows = pollen types) or 'horizontal' (rows = days)
+        let orientation = 'vertical';
+
+        // Margins of the tile (unitless values are pixels)
+        (function () {
+            const p = new URLSearchParams(location.search);
+            const m = { margintop: '--margin-top', marginside: '--margin-side', marginbottom: '--margin-bottom' };
+            for (const k in m) {
+                const v = p.get(k);
+                if (v) document.documentElement.style.setProperty(m[k], /^\d+(\.\d+)?$/.test(v) ? v + 'px' : v);
+            }
+        })();
+
+        // Choices of the viewer are remembered per device and instance
+        function storageKey() {
+            return 'pollen.orientation.' + instanceId;
+        }
+
+        function loadOrientation() {
+            try {
+                const saved = localStorage.getItem(storageKey());
+                if (saved === 'vertical' || saved === 'horizontal') {
+                    orientation = saved;
                 }
+            } catch (e) {
+                // storage not available, the default is used
             }
         }
 
-        // Erstelle SVG Indikator mit Segmenten und Lücken
+        function saveOrientation() {
+            try {
+                localStorage.setItem(storageKey(), orientation);
+            } catch (e) {
+                // storage not available, the choice is only kept until reload
+            }
+        }
+
+        // Called by Symcon with the JSON data of the module
+        function handleMessage(data) {
+            const msg = JSON.parse(data);
+            if (msg.id && msg.id !== instanceId) {
+                instanceId = msg.id;
+                loadOrientation();
+            }
+            pollenUpdateTime = msg.update || 0;
+            pollenIndexInfo = (msg.index && typeof msg.index === 'object') ? msg.index : {};
+            showFooter = msg.footer !== false;
+            renderForecast();
+        }
+
+        // Footer only if enabled and if it fits without scrolling
+        function fitFooter() {
+            root.classList.remove('nofoot');
+            if (!showFooter || !pollenUpdateTime || root.scrollHeight > root.clientHeight) {
+                root.classList.add('nofoot');
+            }
+        }
+
+        function renderFooter() {
+            const date = new Date(pollenUpdateTime * 1000);
+            const time = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            foot.textContent = `${translate('Updated')}: ${date.getDate()}. ${translate(date.toLocaleDateString('en-US', { month: 'long' }))}, ${time}`;
+        }
+
+        // SVG ring with 6 segments, filled up to the level
         function createIndicator(level) {
             const segments = 6;
-            const gapAngle = 4; // Grad zwischen Segmenten
+            const gapAngle = 4;
             const segmentAngle = (360 / segments) - gapAngle;
             const segmentColors = [
                 'var(--pollen-1)',
@@ -396,14 +387,13 @@
                 'var(--pollen-6)'
             ];
             const emptyColor = 'var(--content-color)';
+            const outerRadius = 30;
+            const innerRadius = 20;
 
             let paths = '';
             for (let i = 0; i < segments; i++) {
                 const startAngle = (i * (segmentAngle + gapAngle) - 90) * Math.PI / 180;
                 const endAngle = (i * (segmentAngle + gapAngle) + segmentAngle - 90) * Math.PI / 180;
-                const outerRadius = 30;
-                const innerRadius = 20;
-
                 const x1 = 32 + outerRadius * Math.cos(startAngle);
                 const y1 = 32 + outerRadius * Math.sin(startAngle);
                 const x2 = 32 + outerRadius * Math.cos(endAngle);
@@ -412,25 +402,17 @@
                 const y3 = 32 + innerRadius * Math.sin(endAngle);
                 const x4 = 32 + innerRadius * Math.cos(startAngle);
                 const y4 = 32 + innerRadius * Math.sin(startAngle);
-
-                // Jedes Segment hat seine eigene Farbe, wird aber nur gefüllt wenn level >= i+1
                 const isFilled = (i + 1) <= level;
                 const color = isFilled ? segmentColors[i] : emptyColor;
                 const opacity = isFilled ? 1 : 0.3;
-
                 paths += `<path d="M ${x1} ${y1} A ${outerRadius} ${outerRadius} 0 0 1 ${x2} ${y2} L ${x3} ${y3} A ${innerRadius} ${innerRadius} 0 0 0 ${x4} ${y4} Z" fill="${color}" opacity="${opacity}"/>`;
             }
-
-            // Zahl in der Mitte einsetzen
             const textColor = level > 0 ? segmentColors[level - 1] : emptyColor;
-            paths += `<text x="32" y="37" text-anchor="middle" font-size="18" font-weight="700" fill="${textColor}" font-family="Space Mono, monospace">${level}</text>`;
-
+            paths += `<text x="32" y="38" text-anchor="middle" font-size="18" font-weight="700" fill="${textColor}">${level}</text>`;
             return `<svg class="pollen-indicator" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">${paths}</svg>`;
         }
 
-        // Level zu Text konvertieren
         function getLevelText(level) {
-            //const levels = ['Kein Pollen', 'Sehr niedrig', 'Niedrig', 'Niedrig', 'Mittel', 'Mittel', 'Hoch'];
             const levels = ['No Pollen', 'Very Low', 'Low', 'Moderate', 'Elevated', 'High', 'Very High'];
             return translate(levels[level] || 'No Pollen');
         }
@@ -438,17 +420,13 @@
         function getDateFromLabel(index) {
             const date = new Date(pollenUpdateTime * 1000);
             date.setDate(date.getDate() + index);
-
             const today = new Date();
             today.setHours(0, 0, 0, 0);
-
             const targetDate = new Date(date);
             targetDate.setHours(0, 0, 0, 0);
-
             const diffDays = Math.round((targetDate - today) / 86400000);
 
             let label;
-
             if (diffDays === 0) {
                 label = translate('Today');
             } else if (diffDays === 1) {
@@ -458,7 +436,6 @@
             } else {
                 label = translate(date.toLocaleDateString('en-US', { weekday: 'long' }));
             }
-
             return {
                 label,
                 day: date.getDate(),
@@ -466,214 +443,128 @@
             };
         }
 
-        // State management
-        let state = {
-            orientation: 'vertical' // Orientation: 'vertical' or 'horizontal'
-        };
-
-        // Aus localStorage laden
-        function loadState() {
-            try {
-                const saved = localStorage.getItem('pollen.orientation');
-                if (saved) {
-                    state.orientation = saved;
-                }
-            } catch (error) {
-                console.error('Error loading state from localStorage:', error);
-            }
-        }
-
-        // In localStorage speichern
-        function saveState() {
-            try {
-                localStorage.setItem('pollen.orientation', state.orientation);
-            } catch (error) {
-                console.error('Error saving state to localStorage:', error);
-            }
-        }
-
-        // Bestimme Anzahl der Tage aus den Daten
         function getDaysCount() {
             const firstPollen = Object.values(pollenIndexInfo)[0];
-            return firstPollen ? firstPollen.length : 3;
+            return firstPollen ? firstPollen.length : 0;
         }
 
-        // Forecast Grid rendern
-        function renderForecast() {
-            const grid = document.getElementById('forecastGrid');
-            grid.className = `forecast-grid ${state.orientation}`;
-            grid.innerHTML = '';
+        function createElement(className, html) {
+            const el = document.createElement('div');
+            el.className = className;
+            if (html !== undefined) {
+                el.innerHTML = html;
+            }
+            return el;
+        }
 
+        // Corner cell with the segmented button group
+        function createToggle() {
+            const corner = createElement('head corner');
+            const group = createElement('orientation-toggle');
+            const buttons = [
+                ['vertical', translate('Vertical'), '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 2v12M8 2v12M12 2v12"/></svg>'],
+                ['horizontal', translate('Horizontal'), '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 4h12M2 8h12M2 12h12"/></svg>']
+            ];
+            buttons.forEach(([value, title, icon]) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.dataset.orientation = value;
+                btn.title = title;
+                btn.innerHTML = icon;
+                btn.classList.toggle('active', value === orientation);
+                group.appendChild(btn);
+            });
+            corner.appendChild(group);
+            return corner;
+        }
+
+        function createDayHead(dayIdx) {
+            const dayData = getDateFromLabel(dayIdx);
+            const head = createElement('head');
+            const label = createElement('');
+            label.textContent = dayData.label;
+            const num = createElement('day-number');
+            num.textContent = dayData.day;
+            const month = createElement('month');
+            month.textContent = dayData.month;
+            head.append(label, num, month);
+            return head;
+        }
+
+        function createPollenHead(pollenKey) {
+            const mapping = pollenNameMapping[pollenKey];
+            const head = createElement('head');
+            const icon = createElement('pollen-icon', mapping ? pollenIcons[mapping.icon] : '');
+            const name = document.createElement('span');
+            name.textContent = mapping ? mapping.displayName : pollenKey;
+            head.append(icon, name);
+            return head;
+        }
+
+        function createCell(level) {
+            return createElement('pollen-cell', `${createIndicator(level)}<div class="pollen-level">${getLevelText(level)}</div>`);
+        }
+
+        function renderForecast() {
             const daysCount = getDaysCount();
             const pollenTypes = Object.keys(pollenIndexInfo);
+            root.classList.toggle('nodata', pollenTypes.length === 0 || daysCount === 0);
+            root.classList.toggle('vertical', orientation === 'vertical');
+            root.classList.toggle('horizontal', orientation === 'horizontal');
+            grid.innerHTML = '';
+            if (pollenTypes.length === 0 || daysCount === 0) {
+                return;
+            }
 
-            if (state.orientation === 'vertical') {
-                // VERTIKAL: Zeile = Pollenart, Spalten = Tage
-                // Header mit Tagen
-                const headerRow = document.createElement('div');
-                headerRow.className = 'day-header';
-
-                const emptyCell = document.createElement('div');
-                emptyCell.className = 'day-label empty';
-                emptyCell.innerHTML = `
-                    <div class="orientation-toggle">
-                        <button class="active" data-orientation="vertical" title="Vertikal">
-                            <span>┃</span>
-                        </button>
-                        <button data-orientation="horizontal" title="Horizontal">
-                            <span>━</span>
-                        </button>
-                    </div>
-                `;
-                headerRow.appendChild(emptyCell);
-
+            const header = createElement('grid-row');
+            header.appendChild(createToggle());
+            if (orientation === 'vertical') {
+                // Rows = pollen types, columns = days
                 for (let dayIdx = 0; dayIdx < daysCount; dayIdx++) {
-                    const dayData = getDateFromLabel(dayIdx);
-                    const dayLabel = document.createElement('div');
-                    dayLabel.className = 'day-label';
-                    // HEUTE / MORGEN / ÜBERMORGEN
-                    const labelDiv = document.createElement('div');
-                    labelDiv.textContent = dayData.label;
-                    // Tageszahl
-                    const numDiv = document.createElement('div');
-                    numDiv.className = 'day-number';
-                    numDiv.textContent = dayData.day;
-                    // Monat
-                    const monDiv = document.createElement('div');
-                    monDiv.textContent = dayData.month;
-                    dayLabel.appendChild(labelDiv);
-                    dayLabel.appendChild(numDiv);
-                    dayLabel.appendChild(monDiv);
-                    headerRow.appendChild(dayLabel);
+                    header.appendChild(createDayHead(dayIdx));
                 }
-                grid.appendChild(headerRow);
-
-                // Pollenart-Zeilen
+                grid.appendChild(header);
                 pollenTypes.forEach(pollenKey => {
-                    const row = document.createElement('div');
-                    row.className = 'pollen-row';
-
-                    const mapping = pollenNameMapping[pollenKey];
-                    const icon = mapping ? pollenIcons[mapping.icon] : '';
-                    const displayName = mapping ? mapping.displayName : pollenKey;
-                    //console.log('Pollen Icon:', pollenKey, '->', displayName);
-
-                    const label = document.createElement('div');
-                    label.className = 'pollen-label';
-                    label.innerHTML = `
-                        <div class="pollen-icon">${icon}</div>
-                        <span>${displayName}</span>
-                    `;
-                    row.appendChild(label);
-
-                    const forecast = pollenIndexInfo[pollenKey];
+                    const row = createElement('grid-row');
+                    row.appendChild(createPollenHead(pollenKey));
                     for (let dayIdx = 0; dayIdx < daysCount; dayIdx++) {
-                        const level = forecast[dayIdx] || 0;
-                        const cell = document.createElement('div');
-                        cell.className = 'pollen-cell';
-                        cell.innerHTML = `
-                            ${createIndicator(level)}
-                            <div class="pollen-level">${getLevelText(level)}</div>
-                        `;
-                        row.appendChild(cell);
+                        row.appendChild(createCell(pollenIndexInfo[pollenKey][dayIdx] || 0));
                     }
-
                     grid.appendChild(row);
                 });
-
             } else {
-                // HORIZONTAL: Zeile = Tag, Spalten = Pollenarten
-                // Header mit Pollenarten
-                const headerRow = document.createElement('div');
-                headerRow.className = 'pollen-header';
-
-                const emptyCell = document.createElement('div');
-                emptyCell.className = 'pollen-label-header empty';
-                emptyCell.innerHTML = `
-                    <div class="orientation-toggle">
-                        <button data-orientation="vertical" title="Vertikal">
-                            <span>┃</span>
-                        </button>
-                        <button class="active" data-orientation="horizontal" title="Horizontal">
-                            <span>━</span>
-                        </button>
-                    </div>
-                `;
-                headerRow.appendChild(emptyCell);
-
-                pollenTypes.forEach(pollenKey => {
-                    const mapping = pollenNameMapping[pollenKey];
-                    const icon = mapping ? pollenIcons[mapping.icon] : '';
-                    const displayName = mapping ? mapping.displayName : pollenKey;
-                    console.log('Pollen Icon:', pollenKey, '->', displayName);
-
-                    const pollenHeader = document.createElement('div');
-                    pollenHeader.className = 'pollen-label-header';
-                    pollenHeader.innerHTML = `
-                        <div class="pollen-icon">${icon}</div>
-                        <span>${displayName}</span>
-                    `;
-                    headerRow.appendChild(pollenHeader);
-                });
-                grid.appendChild(headerRow);
-
-                // Tag-Zeilen
+                // Rows = days, columns = pollen types
+                pollenTypes.forEach(pollenKey => header.appendChild(createPollenHead(pollenKey)));
+                grid.appendChild(header);
                 for (let dayIdx = 0; dayIdx < daysCount; dayIdx++) {
-                    const row = document.createElement('div');
-                    row.className = 'day-row';
-
-                    const dayData = getDateFromLabel(dayIdx);
-                    const dayLabel = document.createElement('div');
-                    dayLabel.className = 'day-label';
-                    // HEUTE / MORGEN / ÜBERMORGEN
-                    const labelDiv = document.createElement('div');
-                    labelDiv.textContent = dayData.label;
-                    // Tageszahl
-                    const numDiv = document.createElement('div');
-                    numDiv.className = 'day-number';
-                    numDiv.textContent = dayData.day;
-                    // Monat
-                    const monDiv = document.createElement('div');
-                    monDiv.textContent = dayData.month;
-                    dayLabel.appendChild(labelDiv);
-                    dayLabel.appendChild(numDiv);
-                    dayLabel.appendChild(monDiv);
-                    row.appendChild(dayLabel);
-
-                    pollenTypes.forEach(pollenKey => {
-                        const forecast = pollenIndexInfo[pollenKey];
-                        const level = forecast[dayIdx] || 0;
-
-                        const cell = document.createElement('div');
-                        cell.className = 'pollen-cell';
-                        cell.innerHTML = `
-                            ${createIndicator(level)}
-                            <div class="pollen-level">${getLevelText(level)}</div>
-                        `;
-                        row.appendChild(cell);
-                    });
-
+                    const row = createElement('grid-row');
+                    row.appendChild(createDayHead(dayIdx));
+                    pollenTypes.forEach(pollenKey => row.appendChild(createCell(pollenIndexInfo[pollenKey][dayIdx] || 0)));
                     grid.appendChild(row);
                 }
             }
+            renderFooter();
+            fitFooter();
         }
 
-        // Event Listeners - use event delegation for dynamically created buttons
-        document.getElementById('forecastGrid').addEventListener('click', (e) => {
+        // Event delegation for the dynamically created buttons
+        grid.addEventListener('click', (e) => {
             const btn = e.target.closest('[data-orientation]');
-            if (btn) {
-                const newOrientation = btn.dataset.orientation;
-                if (newOrientation !== state.orientation) {
-                    state.orientation = newOrientation;
-                    saveState();
-                    renderForecast();
-                }
+            if (btn && btn.dataset.orientation !== orientation) {
+                orientation = btn.dataset.orientation;
+                saveOrientation();
+                renderForecast();
             }
         });
 
-        // Initialisierung
-        loadState();
-        renderForecast();
+        // Size classes
+        new ResizeObserver(entries => {
+            const r = entries[0].contentRect;
+            root.classList.toggle('sm', r.width < 420);
+            root.classList.toggle('md', r.width >= 420 && r.width < 720);
+            root.classList.toggle('lg', r.width >= 720);
+            fitFooter();
+        }).observe(root);
     </script>
 </body>
 
