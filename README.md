@@ -79,7 +79,7 @@ Esche                       | Wenn Aktiv, wird dazugehöriger Gefahrindex in der
 Gräser                      | Wenn Aktiv, wird dazugehöriger Gefahrindex in der Visualisierung angezeigt
 Hasel                       | Wenn Aktiv, wird dazugehöriger Gefahrindex in der Visualisierung angezeigt
 Roggen                      | Wenn Aktiv, wird dazugehöriger Gefahrindex in der Visualisierung angezeigt
-Zeitpunkt der letzten Aktualisierung unter der Grafik anzeigen | Wenn Aktiv, zeigt die Kachel unten rechts den Zeitpunkt der letzten DWD-Aktualisierung (nur wenn genug Platz ist)
+Zeitpunkt der letzten Aktualisierung unter der Grafik anzeigen (nur wenn genug Platz ist) | Wenn Aktiv, zeigt die Kachel unten rechts den Zeitpunkt der letzten DWD-Aktualisierung (Abschnitt „Weitere Anzeigeoptionen“)
 
 > 📢 Meldungsverwaltung ...
 
@@ -151,7 +151,7 @@ wird nur angezeigt, wenn sie ohne Scrollen in die Kachel passt.
 ### 8. Befehlsreferenz
 
 ```php
-void POLLEN_Update(int $InstanzID):
+void POLLEN_Update(int $InstanzID);
 ```
 
 Holt entsprechend der Konfiguration die gewählten Daten.
